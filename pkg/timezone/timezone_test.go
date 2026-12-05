@@ -5,6 +5,40 @@ import (
 	"time"
 )
 
+func TestAddLocation(t *testing.T) {
+	s := &System{locations: make(map[string]*Location)}
+
+	err := s.AddLocation(&Location{Name: "Testville", IanaName: "Europe/London", Offset: 0})
+	if err != nil {
+		t.Fatalf("AddLocation() error = %v", err)
+	}
+
+	loc, err := s.GetLocation("testville")
+	if err != nil {
+		t.Fatalf("GetLocation() error = %v", err)
+	}
+	if loc.Name != "Testville" || loc.IanaName != "Europe/London" || loc.Offset != 0 {
+		t.Errorf("GetLocation() = %+v, want Testville Europe/London 0", loc)
+	}
+
+	tests := []struct {
+		name string
+		loc  Location
+	}{
+		{"empty name", Location{"", "Europe/London", 0}},
+		{"invalid IANA", Location{"Bad", "Not/A/Zone", 0}},
+		{"offset too low", Location{"Bad", "Europe/London", -13}},
+		{"offset too high", Location{"Bad", "Europe/London", 15}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := s.AddLocation(&tt.loc); err == nil {
+				t.Error("AddLocation() error = nil, want error")
+			}
+		})
+	}
+}
+
 func TestGetLocation(t *testing.T) {
 	s := NewSystem()
 	
