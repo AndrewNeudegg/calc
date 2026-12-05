@@ -27,6 +27,33 @@ func NewSystem() *System {
 	return s
 }
 
+// Validate reports whether Name, IanaName, and Offset are valid.
+func (l *Location) Validate() error {
+	if l.Name == "" {
+		return fmt.Errorf("location name is empty")
+	}
+	if _, err := time.LoadLocation(l.IanaName); err != nil {
+		return fmt.Errorf("invalid IANA timezone %q: %w", l.IanaName, err)
+	}
+	if l.Offset < -12 || l.Offset > 14 {
+		return fmt.Errorf("invalid offset %d: must be between -12 and 14 hours from UTC", l.Offset)
+	}
+	return nil
+}
+
+// AddLocation registers loc under its name. It returns an error when loc is invalid.
+func (s *System) AddLocation(loc *Location) error {
+	if err := loc.Validate(); err != nil {
+		return err
+	}
+	key := strings.ToLower(loc.Name)
+	s.locations[key] = &Location{
+		Name:     loc.Name,
+		IanaName: loc.IanaName,
+		Offset:   loc.Offset,
+	}
+	return nil
+}
 
 func (s *System) initLocations() {
 	// Comprehensive world locations including countries and major cities with IANA time zones
@@ -1049,12 +1076,7 @@ func (s *System) initLocations() {
 	}
 	
 	for _, loc := range locations {
-		key := strings.ToLower(loc.Name)
-		s.locations[key] = &Location{
-			Name:     loc.Name,
-			IanaName: loc.IanaName,
-			Offset:   loc.Offset,
-		}
+		_ = s.AddLocation(&loc)
 	}
 	
 	// Add common timezone abbreviations
@@ -1136,12 +1158,7 @@ func (s *System) initAbbreviations() {
 	}
 	
 	for _, loc := range abbreviations {
-		key := strings.ToLower(loc.Name)
-		s.locations[key] = &Location{
-			Name:     loc.Name,
-			IanaName: loc.IanaName,
-			Offset:   loc.Offset,
-		}
+		_ = s.AddLocation(&loc)
 	}
 }
 // GetLocation retrieves a location by name.
